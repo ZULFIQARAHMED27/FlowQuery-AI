@@ -6,7 +6,7 @@ import tempfile
 
 from ui_core import run_basic_doc_qa_ui
 from rag import RAGSystem
-from retrieval import process_documents, embedding_model
+from retrieval import DocumentError, process_documents, embedding_model
 from langchain_community.llms import Ollama  # ✅ FIXED - Use standard Ollama import
 
 st.set_page_config(page_title="🔥 FlowQuery", layout="wide")
@@ -25,11 +25,16 @@ if uploaded_file and st.sidebar.button("🚀 Ingest & Index"):
         tmp_path = tmp.name
 
     with st.spinner("Indexing document..."):
-        success = process_documents(tmp_path, index_name, embedding_model)
-        if success:
-            st.sidebar.success("✅ Indexed successfully!")
-        else:
-            st.sidebar.error("❌ Indexing failed.")
+        try:
+            success = process_documents(tmp_path, index_name, embedding_model)
+            if success:
+                st.sidebar.success("✅ Indexed successfully!")
+            else:
+                st.sidebar.error("❌ Indexing failed.")
+        except DocumentError as e:
+            st.sidebar.error(f"❌ {e}")
+        finally:
+            os.remove(tmp_path)
 
 # === Main Q&A Interface ===
 st.markdown("---")
@@ -45,7 +50,9 @@ if st.button("🔍 Get Answer", disabled=not query.strip()):
             rag = RAGSystem(index_name, llm=llm)
             results = rag.query(query, k=num_results)
 
-        if results and "formatted_docs" in results:
+        if results.get("error"):
+            st.error(results["error"])
+        elif results.get("source_documents"):
             st.markdown("### 📄 Retrieved Docs")
             st.code(results["formatted_docs"], language="text")
 
