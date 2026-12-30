@@ -22,13 +22,13 @@ An intelligent document Q&A system that combines semantic search with LLM-powere
 
 1. **Clone the repository**
 ```bash
-git clone https://github.com/yourusername/FlowQuery_App.git
-cd FlowQuery_App
+git clone https://github.com/ZULFIQARAHMED27/FlowQuery-AI.git
+cd FlowQuery-AI
 ```
 
 2. **Install Python dependencies**
 ```bash
-pip install streamlit langchain langchain-community faiss-cpu sentence-transformers numpy PyPDF2
+pip install -r requirements.txt
 ```
 
 3. **Install and setup Ollama**
@@ -37,14 +37,6 @@ pip install streamlit langchain langchain-community faiss-cpu sentence-transform
 # Pull the Mistral model
 ollama pull mistral
 ```
-
- **NOTE : Install all dependencies**
-pip install -r requirements.txt
-
-**Install Ollama separately (not available via pip)**
-**Download from: https://ollama.ai**
-**Then pull the model:**
-ollama pull mistral
 
 ## Usage
 
@@ -83,9 +75,18 @@ These samples are provided to help you quickly evaluate and validate the documen
 - **Framework**: Streamlit for the web interface
 - **Document Processing**: PyPDF2, custom text splitters
 
+## Tests
+
+```bash
+pip install pytest
+pytest
+```
+
+The tests use a stand-in embedding model and a fake LLM, so they need neither Ollama nor a model download.
+
 ## Requirements
 
-- Python 3.8+
+- Python 3.9+
 - Ollama with Mistral model
 - 4GB+ RAM recommended
 - GPU optional (CPU works fine)

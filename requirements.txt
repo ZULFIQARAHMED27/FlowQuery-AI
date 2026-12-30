@@ -1,8 +1,9 @@
+faiss-cpu>=1.8.0,<2
 langchain==0.3.26
 langchain_community==0.3.27
-numpy==1.15.1
-numpy==1.21.5
+numpy>=1.26.4,<3
 PyPDF2==3.0.1
+python-docx>=1.1.0,<2
 Requests==2.32.4
 sentence_transformers==5.0.0
 streamlit==1.40.1

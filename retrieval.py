@@ -1,4 +1,6 @@
 # retrieval.py
+from docx import Document as WordDocument
+from docx.table import Table
 from PyPDF2 import PdfReader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.vectorstores import FAISS
@@ -16,12 +18,41 @@ embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 # Global FAISS index (can also be persisted if needed)
 vector_store = None
 
+class DocumentError(ValueError):
+    """The uploaded file can't be used. The message is safe to show the user."""
+
+def _read_pdf(file):
+    reader = PdfReader(file)
+    return "\n".join(page.extract_text() or "" for page in reader.pages)
+
+def _read_docx(file):
+    lines = []
+    for block in WordDocument(file).iter_inner_content():
+        if isinstance(block, Table):
+            lines += [" | ".join(cell.text for cell in row.cells) for row in block.rows]
+        else:
+            lines.append(block.text)
+    return "\n".join(lines)
+
+def _read_text(file):
+    return file.read().decode("utf-8")
+
+READERS = {".pdf": _read_pdf, ".docx": _read_docx}
+
 def process_file(uploaded_file):
-    if hasattr(uploaded_file, 'name') and uploaded_file.name.endswith(".pdf"):
-        reader = PdfReader(uploaded_file)
-        text = "\n".join(page.extract_text() or "" for page in reader.pages)
-    else:
-        text = uploaded_file.read().decode("utf-8")
+    ext = os.path.splitext(getattr(uploaded_file, "name", ""))[1].lower()
+    uploaded_file.seek(0)  # Streamlit can hand over a file that was already read
+
+    try:
+        text = READERS.get(ext, _read_text)(uploaded_file)
+    except UnicodeDecodeError as e:
+        raise DocumentError("This file is not UTF-8 text. Save it as UTF-8 and try again.") from e
+    except Exception as e:
+        raise DocumentError(f"Could not read this {ext} file. It may be damaged or password-protected.") from e
+
+    if not text.strip():
+        hint = " It may be a scanned PDF, which needs OCR first." if ext == ".pdf" else ""
+        raise DocumentError(f"No text found in this file.{hint}")
 
     # Wrap into LangChain Documents
     document = Document(page_content=text)

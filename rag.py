@@ -1,8 +1,15 @@
 import pickle
 import os
+import requests
 from langchain_community.llms import Ollama
 from langchain.chains import RetrievalQA
 from langchain.prompts import PromptTemplate
+
+def describe_llm_error(error):
+    """Turn an error from the LLM into a message that says what to do"""
+    if isinstance(error, requests.exceptions.ConnectionError):
+        return "Could not reach Ollama. Check that it is installed and running (`ollama serve`)."
+    return f"Error generating answer: {error}"
 
 class RAGSystem:
     def __init__(self, index_name, llm=None):
@@ -68,4 +75,4 @@ Answer:"""
             }
             
         except Exception as e:
-            return {"error": f"Error during query: {str(e)}"}
+            return {"error": describe_llm_error(e)}

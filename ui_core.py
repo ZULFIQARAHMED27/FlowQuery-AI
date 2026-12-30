@@ -2,7 +2,8 @@
 
 import streamlit as st
 from langchain_community.llms import Ollama  # ✅ FIXED - Direct Ollama import
-from retrieval import process_file, get_context_for_query
+from rag import describe_llm_error
+from retrieval import DocumentError, process_file, get_context_for_query
 
 def run_basic_doc_qa_ui():
     # ✅ FIXED - Use Ollama directly with your available mistral model
@@ -14,8 +15,12 @@ def run_basic_doc_qa_ui():
         st.session_state["chunks_basic"] = []
 
     if uploaded_file:
-        st.session_state["chunks_basic"] = process_file(uploaded_file)
-        st.success(f"Uploaded: {uploaded_file.name}")
+        try:
+            st.session_state["chunks_basic"] = process_file(uploaded_file)
+            st.success(f"Uploaded: {uploaded_file.name}")
+        except DocumentError as e:
+            st.session_state["chunks_basic"] = []
+            st.error(str(e))
 
     user_query = st.text_input("Ask your question here:", key="basic_query")
 
@@ -44,4 +49,4 @@ Answer:"""
                     st.write(context)
                     
             except Exception as e:
-                st.error(f"Error generating answer: {str(e)}")
+                st.error(describe_llm_error(e))
